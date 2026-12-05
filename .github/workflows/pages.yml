@@ -1,0 +1,58 @@
+name: Verify and deploy the fixed SoundForge effects catalog
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Deploy this verified catalog to GitHub Pages
+        required: true
+        type: boolean
+        default: false
+
+permissions: {}
+
+concurrency:
+  group: effects-pages
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      pages: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - name: Download and verify all fixed release pins
+        run: python3 tools/prepare-pages.py "$RUNNER_TEMP/effects-site"
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - uses: actions/configure-pages@v5
+        if: inputs.publish && github.ref == 'refs/heads/main'
+      - uses: actions/upload-pages-artifact@v4
+        if: inputs.publish && github.ref == 'refs/heads/main'
+        with:
+          path: ${{ runner.temp }}/effects-site
+          retention-days: 1
+
+  deploy:
+    if: inputs.publish && github.ref == 'refs/heads/main'
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
