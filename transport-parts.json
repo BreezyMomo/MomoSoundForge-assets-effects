@@ -1,0 +1,67 @@
+{
+  "schema": "momo.effects-release-parts/v1",
+  "archives": {
+    "2026.12.05-1": [
+      {
+        "asset": "soundforge-effects-2026.12.05-1.zip.part01",
+        "bytes": 65316787,
+        "sha256": "e2de5836a68245f2c2a615bcfb36a9bda99c4fbf859677860795cd6d48bb7b79"
+      },
+      {
+        "asset": "soundforge-effects-2026.12.05-1.zip.part02",
+        "bytes": 65316787,
+        "sha256": "7d4b0d01cd38b28fd187a97154c7309d319f40120ab653053131d39e8536f17d"
+      },
+      {
+        "asset": "soundforge-effects-2026.12.05-1.zip.part03",
+        "bytes": 65316787,
+        "sha256": "f4baf07331774527e3c9c550423711bd03ab480c2b0527c12daabbcf5d405c5f"
+      },
+      {
+        "asset": "soundforge-effects-2026.12.05-1.zip.part04",
+        "bytes": 65316787,
+        "sha256": "63ee0d97d1937abfb67fe137de9500f47416f7833edab7567826623a5ac9fde9"
+      },
+      {
+        "asset": "soundforge-effects-2026.12.05-1.zip.part05",
+        "bytes": 65316787,
+        "sha256": "bcbd392c427e8d0a1880809631cff4dca30d3584ece852dae072dd7dc3b79eea"
+      },
+      {
+        "asset": "soundforge-effects-2026.12.05-1.zip.part06",
+        "bytes": 65316787,
+        "sha256": "c9596b4064e5b9c96a72be2ac93bc2e9a2054381924075994bf35962a09db33c"
+      },
+      {
+        "asset": "soundforge-effects-2026.12.05-1.zip.part07",
+        "bytes": 65316787,
+        "sha256": "9a215f70534bd5f07353dde6bec5d8fd77c3e2f40c7fb37354ac42516e889cb9"
+      },
+      {
+        "asset": "soundforge-effects-2026.12.05-1.zip.part08",
+        "bytes": 65316787,
+        "sha256": "37559cac2cae32467441d93b7d7b8a162949f87e7c20e706fd25b86b1fb9d364"
+      },
+      {
+        "asset": "soundforge-effects-2026.12.05-1.zip.part09",
+        "bytes": 65316787,
+        "sha256": "260311ceadcaca46a276cc1a4c84e7dcc7e63911aefbfbca163faacb4971fb3a"
+      },
+      {
+        "asset": "soundforge-effects-2026.12.05-1.zip.part10",
+        "bytes": 65316787,
+        "sha256": "c5f0336ea96d430aeb19834f9c7ba1b26fa34af8efc07d628dc530129ea1793f"
+      },
+      {
+        "asset": "soundforge-effects-2026.12.05-1.zip.part11",
+        "bytes": 65316787,
+        "sha256": "575e92787328f9f05c678c6e48a5cb11b1d3e98f986a4f5d907b2a3804e182e9"
+      },
+      {
+        "asset": "soundforge-effects-2026.12.05-1.zip.part12",
+        "bytes": 65316786,
+        "sha256": "67b0c18ca5c3deaa6beb89903816e4763197e95b07542c790015bddd6e326b36"
+      }
+    ]
+  }
+}

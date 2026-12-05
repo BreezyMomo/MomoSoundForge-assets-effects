@@ -13,6 +13,7 @@ from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
 MAX_SITE_BYTES = 1024 ** 3
+SHA256 = re.compile(r"[0-9a-f]{64}")
 VERSION = re.compile(r"\d{4}\.\d{2}\.\d{2}-[1-9]\d*")
 PAYLOAD = re.compile(r"(?:graphs/[A-Za-z0-9_-]+\.json|audio/audio-[0-9a-f]{64}\.pcm)\.bin")
 JSON_FILES = {"index.json", "recordings.json", "recording-sources.json"}
@@ -28,7 +29,7 @@ def checked_pin(data):
     check(bool(VERSION.fullmatch(pin["tag"])), "Expected a fixed release tag")
     check(pin["directory"] == pin["tag"], "Release directory differs from its tag")
     check(pin["asset"] == f"soundforge-effects-{pin['tag']}.zip", "Unexpected attachment name")
-    check(bool(re.fullmatch(r"[0-9a-f]{64}", pin["sha256"])), "Invalid SHA-256")
+    check(bool(SHA256.fullmatch(pin["sha256"])), "Invalid SHA-256")
     check(type(pin["bytes"]) is int and 0 < pin["bytes"] < MAX_SITE_BYTES, "Invalid archive size")
     return pin
 
@@ -45,6 +46,93 @@ def release_pins():
         pin = checked_pin(data)
         check(versions.setdefault(pin["tag"], pin) == pin, f"An immutable pin changed: {pin['tag']}")
     return versions.values()
+
+
+def transport_parts(pin):
+    path = ROOT / "transport-parts.json"
+    if not path.exists():
+        return []
+    document = json.loads(path.read_bytes())
+    check(document["schema"] == "momo.effects-release-parts/v1", "Invalid archive transport manifest")
+    parts = document["archives"].get(pin["tag"])
+    if parts is None:
+        return []
+    check(2 <= len(parts) <= 32, f"Invalid number of archive parts: {pin['tag']}")
+    for index, part in enumerate(parts, 1):
+        check(part["asset"] == f"{pin['asset']}.part{index:02d}"
+              and type(part["bytes"]) is int and 0 < part["bytes"] < pin["bytes"]
+              and bool(SHA256.fullmatch(part["sha256"])), f"Invalid archive part {index}: {pin['tag']}")
+    check(sum(part["bytes"] for part in parts) == pin["bytes"], f"Incorrect transport total: {pin['tag']}")
+    return parts
+
+
+def matches_file(path, pin):
+    if not path.is_file() or path.stat().st_size != pin["bytes"]:
+        return False
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest() == pin["sha256"]
+
+
+def assemble_archive(parts_dir, out, pin, parts):
+    check(bool(parts), f"No usable release archive or split transport: {pin['asset']}")
+    total = hashlib.sha256()
+    with out.open("xb") as destination:
+        for part in parts:
+            path = parts_dir / part["asset"]
+            check(path.is_file() and path.stat().st_size == part["bytes"], f"Missing or incomplete transport part: {part['asset']}")
+            digest = hashlib.sha256()
+            with path.open("rb") as source:
+                while block := source.read(1024 ** 2):
+                    total.update(block)
+                    digest.update(block)
+                    destination.write(block)
+            check(digest.hexdigest() == part["sha256"], f"Transport part has changed: {part['asset']}")
+    check(out.stat().st_size == pin["bytes"] and total.hexdigest() == pin["sha256"],
+          f"Reassembled archive does not match release pin: {pin['asset']}")
+    print(f"Reassembled {pin['asset']} from {len(parts)} independently verified parts", flush=True)
+    return out
+
+
+def download_release(pin, names, directory):
+    command = ["gh", "release", "download", pin["tag"], "--dir", str(directory)]
+    for name in names:
+        command.extend(["--pattern", name])
+    subprocess.run(command, check=True, cwd=ROOT)
+
+
+def resolve_archive(pin, scratch, local):
+    if local is not None:
+        archive = local / pin["asset"]
+        if matches_file(archive, pin):
+            return archive
+        return assemble_archive(local, scratch / pin["asset"], pin, transport_parts(pin))
+
+    raw = subprocess.check_output(
+        ["gh", "release", "view", pin["tag"], "--json", "isDraft,assets"],
+        cwd=ROOT,
+    )
+    release = json.loads(raw)
+    check(release["isDraft"] is False, f"Fixed Release must be published: {pin['tag']}")
+    assets = {asset["name"]: asset["size"] for asset in release["assets"]
+              if asset.get("state", "uploaded") == "uploaded"}
+    archive = scratch / pin["asset"]
+    if assets.get(pin["asset"]) == pin["bytes"]:
+        try:
+            download_release(pin, [pin["asset"]], scratch)
+        except subprocess.CalledProcessError:
+            if not transport_parts(pin):
+                raise
+        else:
+            if matches_file(archive, pin):
+                return archive
+    parts = transport_parts(pin)
+    check(bool(parts), f"No usable release archive or split transport: {pin['asset']}")
+    for part in parts:
+        check(assets.get(part["asset"]) == part["bytes"], f"Missing or incomplete release part: {part['asset']}")
+    parts_dir = scratch / "parts"
+    parts_dir.mkdir()
+    download_release(pin, [part["asset"] for part in parts], parts_dir)
+    return assemble_archive(parts_dir, parts_dir / pin["asset"], pin, parts)
 
 
 def validate_catalogs(site):
@@ -120,18 +208,8 @@ def main():
     pins = [checked_pin((ROOT / "release.json").read_bytes())] if args.current_only else release_pins()
     size = 0
     for pin in pins:
-        with tempfile.TemporaryDirectory() as scratch:
-            if args.local_archives:
-                archive = args.local_archives / pin["asset"]
-            else:
-                draft = subprocess.check_output(
-                    ["gh", "release", "view", pin["tag"], "--json", "isDraft", "--jq", ".isDraft"],
-                    text=True, cwd=ROOT,
-                ).strip()
-                check(draft == "false", f"Fixed Release must be published: {pin['tag']}")
-                subprocess.run(["gh", "release", "download", pin["tag"], "--pattern", pin["asset"], "--dir", scratch],
-                               check=True, cwd=ROOT)
-                archive = Path(scratch) / pin["asset"]
+        with tempfile.TemporaryDirectory(dir=args.output.parent) as scratch:
+            archive = resolve_archive(pin, Path(scratch), args.local_archives)
             size += unpack(archive, args.output / pin["directory"], pin)
             check(size < MAX_SITE_BYTES, "Aggregate site exceeds the Pages budget")
 
