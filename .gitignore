@@ -1,4 +1,5 @@
 *.bin
 *.zip
+*.zip.part*
 __pycache__/
 site/

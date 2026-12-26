@@ -62,6 +62,18 @@
         "bytes": 65316786,
         "sha256": "67b0c18ca5c3deaa6beb89903816e4763197e95b07542c790015bddd6e326b36"
       }
+    ],
+    "2026.12.26-1": [
+      {
+        "asset": "soundforge-effects-2026.12.26-1.zip.part01",
+        "bytes": 57805664,
+        "sha256": "0cede26dec06fa17a79b2df73402c363aa4e2239b1a711e848c4963ca27fe61e"
+      },
+      {
+        "asset": "soundforge-effects-2026.12.26-1.zip.part02",
+        "bytes": 57805664,
+        "sha256": "0e2ff65e88ed778652f264991a546c7636ce9960c02aa80fec2beddebb05c3e5"
+      }
     ]
   }
 }

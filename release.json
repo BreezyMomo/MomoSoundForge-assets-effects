@@ -1,7 +1,11 @@
 {
-  "tag": "2026.12.05-1",
-  "asset": "soundforge-effects-2026.12.05-1.zip",
-  "sha256": "fcd2507f6507bd50daf6ca5bc2aca069b2a96cbef73ba9d3a599ada4e060cc2b",
-  "bytes": 783801443,
-  "directory": "2026.12.05-1"
+  "tag": "2026.12.26-1",
+  "asset": "soundforge-effects-2026.12.26-1.zip",
+  "sha256": "ada80524d1a615e74f33f5caab6e3a050b4c71b1f04a95d38e4ae4e762511700",
+  "bytes": 115611328,
+  "directory": "2026.12.05-1",
+  "base": {
+    "tag": "2026.12.05-1",
+    "sha256": "fcd2507f6507bd50daf6ca5bc2aca069b2a96cbef73ba9d3a599ada4e060cc2b"
+  }
 }

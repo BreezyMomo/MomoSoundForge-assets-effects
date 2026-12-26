@@ -59,6 +59,7 @@ for (const item of index.audio) {
 
 const entryIds = new Set();
 const usedAudio = new Set();
+const byEntry = new Map();
 let archived = [];
 try {
   const archive = JSON.parse(await readFile(join(directory, 'retained-graphs.json'), 'utf8'));
@@ -81,6 +82,7 @@ for (const item of [...index.entries, ...archived]) {
   assert.equal(graph.root, item.contentId);
   const visited = new Set();
   const ancestors = new Set();
+  const references = new Set();
   function visit(element) {
     if (Array.isArray(element)) return element.forEach(visit);
     if (element === null || typeof element !== 'object') return;
@@ -99,6 +101,7 @@ for (const item of [...index.entries, ...archived]) {
       assert.ok(sample, 'Missing audio dependency ' + value.audioId);
       for (const key of ['sampleRate', 'channelCount', 'frames']) assert.equal(value[key], sample[key], value.audioId);
       usedAudio.add(value.audioId);
+      references.add(value.audioId);
     }
     ancestors.add(id);
     Object.values(value).forEach(visit);
@@ -107,6 +110,25 @@ for (const item of [...index.entries, ...archived]) {
   }
   visit({ $ref: graph.root });
   assert.equal(visited.size, Object.keys(graph.objects).length, 'Unreachable graph objects in ' + item.id);
+  if (item.kind === 'recording') {
+    assert.equal(references.size, 1, 'Wrong recording dependency count for ' + item.id);
+    byEntry.set(item.id, {audioId: [...references][0], source: graph.annotations?.['/asset']?.source});
+  }
+}
+try {
+  const sources = JSON.parse(await readFile(join(directory, 'recording-sources.json'), 'utf8'));
+  assert.equal(sources.length, byEntry.size);
+  for (const row of sources) {
+    const recording = byEntry.get(row.id);
+    assert.equal(row.audioId, recording.audioId, 'Recording provenance mismatch for ' + row.id);
+    const source = recording.source;
+    assert.ok(source && [source.author, source.provider].includes(row.source.label), 'Wrong source label for ' + row.id);
+    for (const key of ['url', 'quality', 'license', 'licenseUrl']) {
+      assert.equal(row.source[key], source[key], 'Source ' + key + ' mismatch for ' + row.id);
+    }
+  }
+} catch (error) {
+  if (error.code !== 'ENOENT') throw error;
 }
 assert.equal(usedAudio.size, audio.size, 'Unreferenced recordings in library');
 console.log('Verified %d active resource graphs, %d archived graphs and %d content-addressed recordings', index.entries.length, archived.length, audio.size);
